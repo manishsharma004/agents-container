@@ -1,0 +1,6 @@
+services:
+  agent-desktop:
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      GPU_VENDOR: ${GPU_VENDOR:-dri}

@@ -1,0 +1,6 @@
+services:
+  agent-desktop:
+    devices:
+      - /dev/kfd:/dev/kfd
+    environment:
+      GPU_VENDOR: ${GPU_VENDOR:-amd}

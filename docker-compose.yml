@@ -1,0 +1,46 @@
+name: cursor-agents
+
+services:
+  agent-desktop:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: ${DESKTOP_IMAGE:-cursor-agent-desktop:local}
+    container_name: cursor-agent-desktop
+    restart: unless-stopped
+    shm_size: ${SHM_SIZE:-2gb}
+    mem_limit: ${MEMORY_LIMIT:-8g}
+    memswap_limit: ${MEMORY_LIMIT:-8g}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      LANGUAGE: en_US:en
+      XDG_SESSION_TYPE: x11
+      XDG_CURRENT_DESKTOP: GNOME-Flashback:GNOME
+      GNOME_SHELL_SESSION_MODE: classic
+      GDK_BACKEND: x11
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+      GITHUB_TOKEN_FILE: /run/secrets/github-token
+      VNC_RESOLUTION: ${VNC_RESOLUTION:-1280x720}
+      VNC_DEPTH: ${VNC_DEPTH:-24}
+      VNC_PASSWORD: ${VNC_PASSWORD:-}
+      NOVNC_PORT: "6080"
+    volumes:
+      - ./token.txt:/run/secrets/github-token:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "${NOVNC_HOST_PORT:-6080}:6080"
+      - "${WORKER_METRICS_PORT:-8080}:8080"
+      - "${WORKER_CONTROL_PORT:-7180}:7180"
+      - "${WORKER_PORT_START:-6500}-${WORKER_PORT_END:-6510}:${WORKER_PORT_START:-6500}-${WORKER_PORT_END:-6510}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:6080/vnc.html >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
