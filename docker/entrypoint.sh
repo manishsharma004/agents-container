@@ -90,6 +90,25 @@ runuser -u "${AGENT_USER}" -- env "${agent_env[@]}" \
 
 configure_github_auth
 
+configure_opencode() {
+  if [[ ! -x /usr/local/bin/configure-opencode ]]; then
+    echo "OpenCode configure script is missing; skipping provider setup." >&2
+    return 0
+  fi
+
+  runuser -u "${AGENT_USER}" -- env "${agent_env[@]}" \
+    PATH="/home/${AGENT_USER}/bin:/home/${AGENT_USER}/.opencode/bin:/home/${AGENT_USER}/.cursor/bin:/home/${AGENT_USER}/.local/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    DEEPSEEK_API_KEY="${DEEPSEEK_API_KEY:-}" \
+    ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
+    OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
+    OPENCODE_MODEL="${OPENCODE_MODEL:-}" \
+    /usr/local/bin/configure-opencode
+}
+
+if ! configure_opencode; then
+  echo "OpenCode provider setup failed; continuing desktop startup." >&2
+fi
+
 for _ in $(seq 1 30); do
   if runuser -u "${AGENT_USER}" -- env "${agent_env[@]}" xdpyinfo >/dev/null 2>&1; then
     break

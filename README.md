@@ -7,6 +7,7 @@ Self-contained Ubuntu desktop container for running agents. The image is based o
 - Docker Engine and Docker Compose
 - Optional: a GitHub personal access token in `token.txt`
 - Optional: a Cursor account or `CURSOR_API_KEY` if you want to run a Cursor worker
+- Optional: `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, and/or `OPENAI_API_KEY` if you want OpenCode to use those providers
 
 ## Quick start
 
@@ -49,6 +50,7 @@ docker compose exec -u agent agent-desktop zsh
 - Default workspaces: `/workspace` and `/workspace-1` through `/workspace-20`
 - `~/bin/worker-commands.sh` on `PATH` for starting Cursor workers 1-6
 - Optional Cursor CLI
+- OpenCode CLI, auto-configured from DeepSeek, Anthropic, and OpenAI API keys
 - Software OpenGL by default so VNC works without a GPU
 
 ## Ports
@@ -89,6 +91,38 @@ Inside the container:
 worker-commands.sh start
 worker-commands.sh list
 worker-commands.sh kill 2
+```
+
+## OpenCode and LLM providers
+
+The image installs OpenCode by default. At container start, the entrypoint writes `~/.config/opencode/opencode.json` from whichever of these keys are set in `.env`:
+
+| Variable | Provider |
+| --- | --- |
+| `DEEPSEEK_API_KEY` | DeepSeek |
+| `ANTHROPIC_API_KEY` | Anthropic Claude |
+| `OPENAI_API_KEY` | OpenAI |
+
+If more than one key is set, all of those providers are available. The default model is Claude Sonnet when an Anthropic key is present, otherwise OpenAI, otherwise DeepSeek. Override that with `OPENCODE_MODEL`.
+
+```bash
+# in .env
+DEEPSEEK_API_KEY=your-deepseek-key
+ANTHROPIC_API_KEY=your-anthropic-key
+OPENAI_API_KEY=your-openai-key
+```
+
+Then recreate the container and start OpenCode from a desktop terminal or:
+
+```bash
+docker compose exec -u agent agent-desktop zsh
+opencode
+```
+
+Build without OpenCode:
+
+```bash
+INSTALL_OPENCODE=0 docker compose build
 ```
 
 ## GitHub authentication
@@ -152,8 +186,9 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.gpu-dri.yml:docker-compose.gpu-am
 - `docker-compose.gpu-amd.yml` — AMD `/dev/kfd` override
 - `docker-compose.gpu-nvidia.yml` — NVIDIA GPU override
 - `docker/detect-gpu.sh` — print `GPU_VENDOR` and `COMPOSE_FILE` for the host
-- `docker/Dockerfile` — Ubuntu desktop, VNC, zsh, and optional Cursor CLI
-- `docker/entrypoint.sh` — starts VNC, optional GitHub auth, optional Cursor worker
+- `docker/Dockerfile` — Ubuntu desktop, VNC, zsh, optional Cursor CLI, and OpenCode
+- `docker/entrypoint.sh` — starts VNC, optional GitHub auth, OpenCode provider setup, optional Cursor worker
+- `docker/configure-opencode.sh` — writes OpenCode config from DeepSeek, Anthropic, and OpenAI keys
 - `docker/xstartup` — GNOME Flashback session
 - `worker-commands.sh` — start, list, and stop workers inside the container
 - `worker-proxy.sh` — optional host-side port proxy
@@ -167,4 +202,5 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.gpu-dri.yml:docker-compose.gpu-am
 - **Compose fails on `token.txt`:** create the file before `docker compose up`.
 - **GitHub clone/push fails:** put a token with `repo` scope in `token.txt`.
 - **Cursor worker not starting:** set `CURSOR_API_KEY`, or run `agent login` and start the worker manually.
+- **OpenCode has no models:** set `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` in `.env`, then recreate the container.
 - Rebuild after Dockerfile or entrypoint changes: `docker compose up --build -d --force-recreate`.

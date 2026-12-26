@@ -9,8 +9,9 @@ Self-contained Ubuntu desktop container for running agents with a VNC desktop. T
 - `docker-compose.gpu-amd.yml` — AMD `/dev/kfd` override
 - `docker-compose.gpu-nvidia.yml` — NVIDIA GPU override
 - `docker/detect-gpu.sh` — detect the host GPU and matching Compose files
-- `docker/Dockerfile` — Ubuntu 24.04 + Ubuntu desktop + TigerVNC + noVNC, with optional Cursor CLI
-- `docker/entrypoint.sh` — starts VNC, optionally configures GitHub auth, and starts a Cursor worker only when `CURSOR_API_KEY` is set
+- `docker/Dockerfile` — Ubuntu 24.04 + Ubuntu desktop + TigerVNC + noVNC, with optional Cursor CLI and OpenCode
+- `docker/entrypoint.sh` — starts VNC, optionally configures GitHub auth, auto-configures OpenCode from LLM provider keys, and starts a Cursor worker only when `CURSOR_API_KEY` is set
+- `docker/configure-opencode.sh` — writes OpenCode config for DeepSeek, Anthropic, and OpenAI
 - `docker/xstartup` — launches GNOME Flashback inside VNC
 - `token.txt` — optional GitHub personal access token (read-only mount, not committed)
 - `.env.example` — display, port, and optional credential settings
@@ -68,6 +69,14 @@ To build the image without the Cursor CLI:
 
 ```bash
 INSTALL_CURSOR_CLI=0 docker compose build
+```
+
+## OpenCode and LLM providers
+
+OpenCode is installed by default (`INSTALL_OPENCODE=1`). Set any of `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` in `.env`. At startup the entrypoint writes OpenCode config for the providers that have keys, and picks a default model unless `OPENCODE_MODEL` is set.
+
+```bash
+INSTALL_OPENCODE=0 docker compose build
 ```
 
 ## GitHub authentication
@@ -136,6 +145,7 @@ These notes apply only when using this desktop as a Cursor worker.
 - **Desktop starts without Cursor:** this is expected. Use the noVNC session or `docker compose exec` to run any agent.
 - **Cursor worker not starting:** set `CURSOR_API_KEY`, or run `agent login` in a desktop terminal and start the worker manually. If you see `--pool-name requires --pool`, recreate the container after removing `CURSOR_WORKER_POOL_NAME` from compose, or prefix the command with `env -u CURSOR_WORKER_POOL_NAME`.
 - **GitHub clone/push fails:** set `GITHUB_TOKEN` or mount a non-empty `token.txt` with `repo` scope.
+- **OpenCode has no models:** set `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` in `.env` and recreate the container.
 - **Blank desktop:** wait up to two minutes on first boot; increase `SHM_SIZE` if apps fail to launch.
 - **noVNC will not load:** confirm port `6080` is free and inspect container logs.
 - **Agent ports unreachable:** confirm host ports `8080`, `7180`, and `6500-6510` are free and published by `agent-desktop`.

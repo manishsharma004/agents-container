@@ -5,6 +5,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      args:
+        INSTALL_OPENCODE: ${INSTALL_OPENCODE:-1}
     image: ${DESKTOP_IMAGE:-cursor-agent-desktop:local}
     container_name: cursor-agent-desktop
     restart: unless-stopped
@@ -25,6 +27,10 @@ services:
       LIBGL_ALWAYS_SOFTWARE: "1"
       GALLIUM_DRIVER: llvmpipe
       CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENCODE_MODEL: ${OPENCODE_MODEL:-}
       GITHUB_TOKEN_FILE: /run/secrets/github-token
       VNC_RESOLUTION: ${VNC_RESOLUTION:-1280x720}
       VNC_DEPTH: ${VNC_DEPTH:-24}
